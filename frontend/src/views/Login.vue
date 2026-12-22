@@ -2,10 +2,10 @@
   <div class="login-page">
     <div class="login-card">
       <div class="logo-row">
-        <div class="logo-dot">旅</div>
+        <div class="logo-dot">舟</div>
         <div>
-          <h1>智慧旅游网后台管理系统</h1>
-          <p>60+ 全国热门景点 · Qwen AI 行程规划 · ECharts 数据可视化</p>
+          <h1>智旅方舟 · Travel Ark</h1>
+          <p>130+ 热门景区实景导览 · 百度地图 MCP 实时路网与天气 · 机票高铁与智能行程</p>
         </div>
       </div>
 
@@ -75,7 +75,7 @@ async function submit() {
     localStorage.setItem('travel_token', res.token)
     localStorage.setItem('travel_user', JSON.stringify(res.user))
     ElMessage.success(mode.value === 'login' ? '登录成功，欢迎回来！' : '注册成功！')
-    router.push('/dashboard')
+    router.push(res.user?.role === 'ADMIN' ? '/admin/dashboard' : '/explore/home')
   } finally {
     loading.value = false
   }

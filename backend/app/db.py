@@ -136,6 +136,34 @@ def init_db() -> None:
               status TEXT NOT NULL DEFAULT 'succeeded',
               created_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS user_spot_favorite (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              user_id INTEGER NOT NULL,
+              spot_id INTEGER NOT NULL,
+              created_at TEXT NOT NULL,
+              UNIQUE(user_id, spot_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS user_spot_checkin (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              user_id INTEGER NOT NULL,
+              spot_id INTEGER NOT NULL,
+              note TEXT NOT NULL DEFAULT '',
+              created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS spot_real_pois (
+              spot_id INTEGER PRIMARY KEY,
+              pois_json TEXT NOT NULL,
+              updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS mcp_cache (
+              cache_key TEXT PRIMARY KEY,
+              payload_json TEXT NOT NULL,
+              updated_at TEXT NOT NULL
+            );
             """
         )
 
@@ -151,26 +179,31 @@ def init_db() -> None:
                 ("traveler", hash_password("123456"), "爱旅行的小明", "USER", ts),
             )
 
-        # 2. 初始化 60+ 全国热门景点
-        if db.execute("SELECT COUNT(*) FROM scenic_spot").fetchone()[0] == 0:
-            ts = now_iso()
-            for item in SEED_SPOTS:
-                hot = compute_hot_score(item["rating"], item["view_count"], item["favorite_count"])
-                db.execute(
-                    """
-                    INSERT INTO scenic_spot(
-                      name, city, category, address, lng, lat, ticket_price, open_hours,
-                      rating, view_count, favorite_count, hot_score, description,
-                      ai_recommend_reason, status, created_at
-                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)
-                    """,
-                    (
-                        item["name"], item["city"], item["category"], item["address"],
-                        item["lng"], item["lat"], item["ticket_price"], item["open_hours"],
-                        item["rating"], item["view_count"], item["favorite_count"], hot,
-                        item["description"], item["ai_recommend_reason"], ts,
-                    ),
-                )
+        # 2. 初始化/增量补充 110+ 全国热门景点（按 name+city 去重，保留已有数据）
+        existing_pairs = {
+            (r["name"], r["city"])
+            for r in db.execute("SELECT name, city FROM scenic_spot").fetchall()
+        }
+        ts = now_iso()
+        for item in SEED_SPOTS:
+            if (item["name"], item["city"]) in existing_pairs:
+                continue
+            hot = compute_hot_score(item["rating"], item["view_count"], item["favorite_count"])
+            db.execute(
+                """
+                INSERT INTO scenic_spot(
+                  name, city, category, address, lng, lat, ticket_price, open_hours,
+                  rating, view_count, favorite_count, hot_score, description,
+                  ai_recommend_reason, status, created_at
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)
+                """,
+                (
+                    item["name"], item["city"], item["category"], item["address"],
+                    item["lng"], item["lat"], item["ticket_price"], item["open_hours"],
+                    item["rating"], item["view_count"], item["favorite_count"], hot,
+                    item["description"], item["ai_recommend_reason"], ts,
+                ),
+            )
 
         # 3. 初始化旅游分享与评论
         if db.execute("SELECT COUNT(*) FROM travel_share").fetchone()[0] == 0:

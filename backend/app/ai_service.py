@@ -108,12 +108,16 @@ def _budget_breakdown(budget: float, days: int, people: int) -> dict[str, Any]:
 
 async def generate_travel_advice(
     *,
+    origin: str = "北京",
     destination: str,
+    departure_date: str = "",
     days: int,
     people: int,
     budget: float,
     preferences: list[str],
     db_spots: list[dict[str, Any]],
+    weather: dict[str, Any] | None = None,
+    intercity: dict[str, Any] | None = None,
     user_id: int | None = None,
 ) -> tuple[str, dict[str, Any], str]:
     """结合数据库真实热门景点 + Qwen 生成结构化逐日行程、交通建议与五维预算分配。"""
@@ -131,12 +135,16 @@ async def generate_travel_advice(
     )
     user_prompt = json.dumps(
         {
+            "origin": origin,
             "destination": destination,
+            "departure_date": departure_date,
             "days": days,
             "people": people,
             "budget_cny": budget,
             "preferences": preferences,
             "verified_spots": spot_briefs,
+            "live_weather": weather or {},
+            "intercity_options": (intercity or {}).get("options", [])[:4],
         },
         ensure_ascii=False,
     )
@@ -148,10 +156,14 @@ async def generate_travel_advice(
             if isinstance(parsed, dict) and isinstance(parsed.get("days"), list) and parsed["days"]:
                 summary = str(parsed.get("summary") or f"{destination}{days}日精品行程方案").strip()[:200]
                 plan = {
+                    "origin": origin,
                     "destination": destination,
+                    "departure_date": (intercity or {}).get("departure_date") or departure_date,
                     "days": parsed["days"],
                     "tips": parsed.get("tips") or ["建议热门场馆提前线上实名预约。", "合理安排午休，避免高强度赶路。"],
                     "budget": budget_info,
+                    "weather": weather,
+                    "intercity": intercity,
                 }
                 _log_ai_call(user_id, "ADVICE", settings.model_flash, started, "succeeded")
                 return summary, plan, "AI_QWEN"
@@ -192,7 +204,9 @@ async def generate_travel_advice(
         )
     summary = f"为你定制的{destination}{days}天{people}人游方案（预算¥{int(budget)}），优先串联高评分热门景点并做好体力缓冲。"
     plan = {
+        "origin": origin,
         "destination": destination,
+        "departure_date": (intercity or {}).get("departure_date") or departure_date,
         "days": plan_days,
         "tips": [
             "热门博物馆与核心景区建议提前3-7天在官方小程序预约。",
@@ -200,6 +214,8 @@ async def generate_travel_advice(
             "行程已按每日2-3个核心站点控制节奏，兼顾体验与休息。",
         ],
         "budget": budget_info,
+        "weather": weather,
+        "intercity": intercity,
     }
     return summary, plan, "LOCAL_PLANNER"
 

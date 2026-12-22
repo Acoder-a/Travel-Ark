@@ -2,10 +2,10 @@
   <el-container class="admin-shell">
     <el-aside width="232px" class="sidebar">
       <div class="brand">
-        <div class="brand-badge">旅</div>
+        <div class="brand-badge">舟</div>
         <div>
-          <div class="brand-title">智慧旅游后台</div>
-          <div class="brand-sub">AI · 文旅运营平台</div>
+          <div class="brand-title">智旅方舟 · 后台</div>
+          <div class="brand-sub">Travel Ark 运营管理中心</div>
         </div>
       </div>
       <el-menu
@@ -16,25 +16,29 @@
         active-text-color="#ffffff"
         class="side-menu"
       >
-        <el-menu-item index="/dashboard">
+        <el-menu-item index="/admin/dashboard">
           <el-icon><DataAnalysis /></el-icon>
-          <span>数据分析大屏</span>
+          <span>运营数据大屏</span>
         </el-menu-item>
-        <el-menu-item index="/spots">
+        <el-menu-item index="/admin/spots">
           <el-icon><Location /></el-icon>
-          <span>景点推荐管理</span>
+          <span>景点信息管理</span>
         </el-menu-item>
-        <el-menu-item index="/ranking">
+        <el-menu-item index="/admin/ranking">
           <el-icon><Trophy /></el-icon>
-          <span>热门景点排行</span>
+          <span>热门榜单管理</span>
         </el-menu-item>
-        <el-menu-item index="/advice">
+        <el-menu-item index="/admin/advice">
           <el-icon><MagicStick /></el-icon>
-          <span>AI 旅游建议</span>
+          <span>行程方案管理</span>
         </el-menu-item>
-        <el-menu-item index="/shares">
+        <el-menu-item index="/admin/shares">
           <el-icon><ChatDotSquare /></el-icon>
-          <span>旅游分享管理</span>
+          <span>游记审核管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/users">
+          <el-icon><User /></el-icon>
+          <span>用户权限管理</span>
         </el-menu-item>
       </el-menu>
     </el-aside>
@@ -42,13 +46,13 @@
     <el-container>
       <el-header class="topbar">
         <div class="topbar-left">
-          <span class="page-title">{{ route.meta.title || '控制台' }}</span>
-          <el-tag size="small" type="success" effect="light">Python FastAPI + Vue 3 + Qwen AI</el-tag>
+          <span class="page-title">{{ route.meta.title || '运营控制台' }}</span>
         </div>
         <div class="topbar-right">
-          <el-tag size="small" :type="user?.role === 'ADMIN' ? 'danger' : 'info'">
-            {{ user?.role === 'ADMIN' ? '管理员' : '普通用户' }}
-          </el-tag>
+          <el-button size="small" type="primary" plain round @click="router.push('/explore/home')">
+            预览游客端（手绘导览）
+          </el-button>
+          <el-tag size="small" type="danger" effect="light">管理员</el-tag>
           <span class="nickname">{{ user?.nickname || user?.username }}</span>
           <el-button size="small" plain @click="logout">退出登录</el-button>
         </div>
@@ -127,5 +131,5 @@ function logout() {
 .topbar-left, .topbar-right { display: flex; align-items: center; gap: 12px; }
 .page-title { font-size: 18px; font-weight: 700; color: #111827; }
 .nickname { font-weight: 600; font-size: 14px; color: #374151; }
-.main-body { padding: 20px; overflow-y: auto; }
+.main-body { padding: 20px; overflow-y: auto; background: #f8fafc; }
 </style>
