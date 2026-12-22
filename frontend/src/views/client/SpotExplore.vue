@@ -34,10 +34,10 @@
         class="spot-card"
         @click="router.push(`/explore/spots/${s.id}`)"
       >
-        <div class="card-banner" :style="{ background: bannerColor(s.category) }">
+        <div class="card-banner" :style="getSpotCoverStyle(s)">
           <div class="banner-row">
             <span class="pill-dark">{{ s.city }} · {{ s.category }}</span>
-            <span class="pill-light">手绘路线图</span>
+            <span class="pill-light">实景路线图</span>
           </div>
           <div class="banner-row">
             <span class="open-time">{{ s.open_hours }}</span>
@@ -79,6 +79,7 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import http from '../../api/http'
+import { getSpotCoverStyle } from '../../utils/spotCover'
 
 const route = useRoute()
 const router = useRouter()

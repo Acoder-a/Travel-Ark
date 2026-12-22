@@ -744,16 +744,28 @@ def me_overview(user: dict[str, Any] = Depends(get_current_user)):
 
 
 @app.get("/api/advice")
-def list_advice(_user: dict[str, Any] = Depends(get_current_user)):
+def list_advice(user: dict[str, Any] = Depends(get_current_user)):
     with get_db() as db:
-        rows = db.execute(
-            """
-            SELECT a.*, u.nickname AS author_name
-            FROM travel_advice a
-            LEFT JOIN sys_user u ON a.user_id = u.id
-            ORDER BY a.id DESC LIMIT 30
-            """
-        ).fetchall()
+        if user["role"] == "ADMIN":
+            rows = db.execute(
+                """
+                SELECT a.*, u.nickname AS author_name
+                FROM travel_advice a
+                LEFT JOIN sys_user u ON a.user_id = u.id
+                ORDER BY a.id DESC LIMIT 30
+                """
+            ).fetchall()
+        else:
+            rows = db.execute(
+                """
+                SELECT a.*, u.nickname AS author_name
+                FROM travel_advice a
+                LEFT JOIN sys_user u ON a.user_id = u.id
+                WHERE a.user_id = ?
+                ORDER BY a.id DESC LIMIT 30
+                """,
+                (user["id"],),
+            ).fetchall()
     items = []
     for r in rows:
         d = dict(r)
@@ -823,11 +835,14 @@ async def create_advice(req: AdviceGenerateRequest, user: dict[str, Any] = Depen
 
 
 @app.delete("/api/advice/{advice_id}")
-def delete_advice(advice_id: int, _user: dict[str, Any] = Depends(get_current_user)):
+def delete_advice(advice_id: int, user: dict[str, Any] = Depends(get_current_user)):
     with get_db() as db:
-        cur = db.execute("DELETE FROM travel_advice WHERE id=?", (advice_id,))
+        if user["role"] == "ADMIN":
+            cur = db.execute("DELETE FROM travel_advice WHERE id=?", (advice_id,))
+        else:
+            cur = db.execute("DELETE FROM travel_advice WHERE id=? AND user_id=?", (advice_id, user["id"]))
         if cur.rowcount == 0:
-            raise HTTPException(status_code=404, detail="方案不存在")
+            raise HTTPException(status_code=404, detail="方案不存在或无权删除")
     return {"deleted": True, "id": advice_id}
 
 

@@ -80,10 +80,10 @@
           class="spot-card"
           @click="router.push(`/explore/spots/${s.id}`)"
         >
-          <div class="spot-cover" :style="{ background: coverGradient(s.category) }">
+          <div class="spot-cover" :style="getSpotCoverStyle(s)">
             <div class="cover-top">
               <span class="city-badge">{{ s.city }}</span>
-              <span class="tag-3d">手绘导览</span>
+              <span class="tag-3d">实景导览</span>
             </div>
             <div class="cover-bottom">
               <span class="cat-badge">{{ s.category }}</span>
@@ -152,6 +152,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import http from '../../api/http'
+import { getSpotCoverStyle } from '../../utils/spotCover'
 
 const router = useRouter()
 const loading = ref(false)

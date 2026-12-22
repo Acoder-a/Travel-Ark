@@ -172,4 +172,8 @@ function logout() {
   border-top: 1px solid #e2e8f0;
   background: #ffffff;
 }
+@media print {
+  .client-header, .client-footer { display: none !important; }
+  .client-main { max-width: 100% !important; padding: 0 !important; }
+}
 </style>

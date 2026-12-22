@@ -1,6 +1,6 @@
 <template>
-  <el-row :gutter="16">
-    <el-col :xs="24" :lg="9">
+  <el-row :gutter="16" class="advice-page">
+    <el-col :xs="24" :lg="9" class="no-print">
       <el-card shadow="never" class="panel">
         <template #header><span class="card-h">AI 旅游建议与逐日行程规划</span></template>
         <el-form :model="form" label-position="top">
@@ -80,7 +80,7 @@
       </el-card>
     </el-col>
 
-    <el-col :xs="24" :lg="15">
+    <el-col :xs="24" :lg="15" class="print-area">
       <el-card shadow="never" class="panel" v-if="active">
         <template #header>
           <div class="row-between">
@@ -88,7 +88,10 @@
               <template v-if="active.plan?.origin">{{ active.plan.origin }} → </template>
               {{ active.destination }} {{ active.days }}天{{ active.people }}人 · 行程方案
             </span>
-            <el-tag type="success">智能推荐行程</el-tag>
+            <div class="header-actions no-print">
+              <el-button size="small" type="primary" plain round @click="printItinerary">🖨️ 打印 / 导出 PDF</el-button>
+              <el-tag type="success">智能推荐行程</el-tag>
+            </div>
           </div>
         </template>
         <el-alert :title="active.summary" type="info" :closable="false" show-icon style="margin-bottom: 14px" />
@@ -268,6 +271,10 @@ async function remove(item) {
   ElMessage.success('已删除该行程方案')
 }
 
+function printItinerary() {
+  window.print()
+}
+
 onMounted(loadHistory)
 </script>
 
@@ -349,4 +356,10 @@ onMounted(loadHistory)
 .stop-tip { font-size: 13px; color: #475569; margin-top: 3px; padding-left: 4px; }
 .meta-line { font-size: 12.5px; color: #334155; margin-top: 4px; }
 .tips-list { margin: 8px 0 0; padding-left: 20px; color: #475569; font-size: 13px; line-height: 1.8; }
+.header-actions { display: flex; align-items: center; gap: 8px; }
+@media print {
+  .no-print { display: none !important; }
+  .print-area { width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }
+  .panel { border: none !important; box-shadow: none !important; }
+}
 </style>
