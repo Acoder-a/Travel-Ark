@@ -2,7 +2,7 @@
   <el-container class="admin-shell">
     <el-aside width="232px" class="sidebar">
       <div class="brand">
-        <div class="brand-badge">舟</div>
+        <img src="/logo-light.png" alt="智旅方舟 Logo" class="brand-badge" />
         <div>
           <div class="brand-title">智旅方舟 · 后台</div>
           <div class="brand-sub">Travel Ark 运营管理中心</div>
@@ -103,15 +103,11 @@ function logout() {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .brand-badge {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #38bdf8, #6366f1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 18px;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
 }
 .brand-title { font-weight: 700; font-size: 16px; }
 .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }

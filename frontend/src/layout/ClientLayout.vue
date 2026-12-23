@@ -3,7 +3,7 @@
     <header class="client-header">
       <div class="header-inner">
         <div class="brand" @click="router.push('/explore/home')">
-          <div class="brand-logo">舟</div>
+          <img src="/logo.png" alt="智旅方舟 Logo" class="brand-logo" />
           <div>
             <div class="brand-name">智旅方舟</div>
             <div class="brand-sub">Travel Ark · 实景导览与行程指南</div>
@@ -96,17 +96,11 @@ function logout() {
   flex-shrink: 0;
 }
 .brand-logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #0ea5e9, #2563eb);
-  color: #fff;
-  font-size: 18px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
 }
 .brand-name { font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.1; }
 .brand-sub { font-size: 11px; color: #64748b; margin-top: 2px; }

@@ -2,7 +2,7 @@
   <div class="login-page">
     <div class="login-card">
       <div class="logo-row">
-        <div class="logo-dot">舟</div>
+        <img src="/logo.png" alt="智旅方舟 Logo" class="logo-dot" />
         <div>
           <h1>智旅方舟 · Travel Ark</h1>
           <p>130+ 热门景区实景导览 · 百度地图 MCP 实时路网与天气 · 机票高铁与智能行程</p>
@@ -100,17 +100,11 @@ async function submit() {
 }
 .logo-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
 .logo-dot {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #2563eb, #06b6d4);
-  color: #fff;
-  font-size: 22px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
   flex-shrink: 0;
+  display: block;
 }
 .logo-row h1 { margin: 0; font-size: 20px; color: #0f172a; }
 .logo-row p { margin: 4px 0 0; font-size: 12px; color: #64748b; }

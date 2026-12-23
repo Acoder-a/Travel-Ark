@@ -96,15 +96,30 @@ function renderCharts(data) {
   const cityChart = echarts.init(cityChartRef.value)
   cityChart.setOption({
     tooltip: { trigger: 'axis' },
-    grid: { left: 42, right: 20, top: 24, bottom: 36 },
+    legend: { top: 0 },
+    grid: { left: 46, right: 48, top: 44, bottom: 32 },
     xAxis: { type: 'category', data: data.city_distribution.map((i) => i.city) },
-    yAxis: { type: 'value', name: '景点数' },
-    series: [{
-      type: 'bar',
-      barWidth: 26,
-      data: data.city_distribution.map((i) => i.count),
-      itemStyle: { borderRadius: [6, 6, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#3b82f6' }, { offset: 1, color: '#6366f1' }]) },
-    }],
+    yAxis: [
+      { type: 'value', name: '景点数' },
+      { type: 'value', name: '平均热度', min: 100 },
+    ],
+    series: [
+      {
+        name: '景点数',
+        type: 'bar',
+        barWidth: 24,
+        data: data.city_distribution.map((i) => i.count),
+        itemStyle: { borderRadius: [6, 6, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#3b82f6' }, { offset: 1, color: '#6366f1' }]) },
+      },
+      {
+        name: '平均热度',
+        type: 'line',
+        yAxisIndex: 1,
+        smooth: true,
+        data: data.city_distribution.map((i) => i.avg_hot),
+        itemStyle: { color: '#f97316' },
+      },
+    ],
   })
   charts.push(cityChart)
 
