@@ -101,7 +101,12 @@ async def call_baidu_mcp_tools(
     user_id: int | None = None,
     scene: str = "MCP_MAP",
 ) -> list[dict[str, Any] | None]:
-    """在单次 Streamable HTTP MCP 会话中批量调用多个百度地图 MCP 工具，显著降低握手耗时。"""
+    """
+    【百度地图官方 MCP 统一调用器（工具层核心）】
+    通过官方 Python `mcp` SDK 的 Streamable HTTP 协议连接 https://mcp.map.baidu.com/mcp，
+    并在“单次会话（ClientSession）”中用 asyncio.gather 并发调用多个远程 MCP 工具
+    （如 map_weather、map_directions、map_geocode），大幅降低重复握手耗时。
+    """
     if not settings.baidu_maps_ak or not calls:
         return [None] * len(calls)
 
@@ -110,6 +115,7 @@ async def call_baidu_mcp_tools(
     outputs: list[dict[str, Any] | None] = [None] * len(calls)
 
     try:
+        # 建立 Streamable HTTP 长连接（_no_proxy_client_factory 强制 trust_env=False 绕开本地代理 TLS 问题）
         async with streamablehttp_client(
             url,
             timeout=timedelta(seconds=18),
@@ -117,10 +123,12 @@ async def call_baidu_mcp_tools(
             httpx_client_factory=_no_proxy_client_factory,
         ) as (read_stream, write_stream, _):
             async with ClientSession(read_stream, write_stream) as session:
+                # MCP 协议标准握手初始化
                 await session.initialize()
 
                 async def _run_one(idx: int, tool_name: str, args: dict[str, Any]) -> None:
                     try:
+                        # 远程调用百度 MCP 工具（tool_name 即 "map_directions" / "map_weather" / "map_geocode"）
                         res = await session.call_tool(tool_name, args)
                         parsed = _extract_mcp_json(res)
                         if isinstance(parsed, dict) and parsed.get("status", 0) in (0, "0"):
@@ -128,6 +136,7 @@ async def call_baidu_mcp_tools(
                     except Exception:
                         outputs[idx] = None
 
+                # 在同一个 MCP 会话内并发派发全部工具调用请求
                 await asyncio.gather(*(_run_one(i, name, args) for i, (name, args) in enumerate(calls)))
 
         ok_any = any(o is not None for o in outputs)
@@ -358,7 +367,13 @@ _LOW_COST_AIRLINES = (
 
 
 def _evaluate_baggage_policy(mode: str, airline_or_name: str) -> dict[str, Any]:
-    """判定航班/高铁的免费托运行李政策，给出清晰可读的标签与说明。"""
+    """
+    【规则引擎：免费托运行李判定】
+    根据承运类型与航司名称/二字代码自动给出前端托运标签：
+      - 高铁/动车 -> 免费行李 20kg；
+      - 低成本/廉航（春秋/九元/中联航/西部/祥鹏/首都等）-> 橙色预警「通常无免费托运」；
+      - 全服务航司（国航/东航/南航/海航/川航/深航/厦航等）-> 绿色标注「含免费托运 20kg」。
+    """
     if mode == "train":
         return {
             "free_checked": True,

@@ -13,6 +13,7 @@ from .db import get_db, now_iso
 
 
 def _log_ai_call(user_id: int | None, scene: str, model_name: str, started: float, status: str) -> None:
+    """【可观测性审计】记录每一次 AI 调用的场景、模型、耗时(ms)与状态，写入 ai_call_log 供管理员大屏监控。"""
     ms = int((time.monotonic() - started) * 1000)
     try:
         with get_db() as db:
@@ -25,6 +26,13 @@ def _log_ai_call(user_id: int | None, scene: str, model_name: str, started: floa
 
 
 async def _qwen_chat(system: str, user: str, *, max_tokens: int = 800) -> str | None:
+    """
+    【大模型统一底层封装】
+    调用兼容 OpenAI Chat Completions 格式的 Qwen 千问接口（默认 qwen/qwen3.7-flash）。
+    - enable_thinking=False：关闭深度思考以换取 1~2 秒极速响应；
+    - trust_env=False：禁止继承系统代理环境变量，防止 Windows 下 TLS 握手中断；
+    - 正则过滤 <think> 标签：防止部分模型偶发输出思维链污染 JSON 解析。
+    """
     if not settings.qnai_api_key:
         return None
     payload = {
@@ -91,6 +99,7 @@ async def summarize_share(title: str, content: str, user_id: int | None = None) 
 
 
 def _budget_breakdown(budget: float, days: int, people: int) -> dict[str, Any]:
+    """【确定性预算引擎】不让大模型自由心算金额（防止算术幻觉），按文旅经典五维比例精确拆分预算。"""
     total = max(200.0, float(budget))
     return {
         "total": round(total, 2),
@@ -120,19 +129,27 @@ async def generate_travel_advice(
     intercity: dict[str, Any] | None = None,
     user_id: int | None = None,
 ) -> tuple[str, dict[str, Any], str]:
-    """结合数据库真实热门景点 + Qwen 生成结构化逐日行程、交通建议与五维预算分配。"""
+    """
+    【核心旅行规划 Agent 推理函数】
+    输入：出发地/目的地/天数/人数/预算/偏好 + 已核验的真实候选景点 + 百度 MCP 实时天气 + 跨城航班/高铁方案。
+    输出：(行程总结摘要, 完整结构化 plan 字典, 生成模式标记 'AI_QWEN' 或 'LOCAL_PLANNER')。
+    """
     started = time.monotonic()
+    # 1. 先用确定性算法算好五维预算（住宿35%/餐饮25%/大交通20%/市内15%/门票5%）
     budget_info = _budget_breakdown(budget, days, people)
+    # 2. 精简本地数据库查出的真实候选景点字段，控制 Prompt Token 长度同时锚定真实景点名
     spot_briefs = [
         {"name": s["name"], "category": s["category"], "ticket_price": s["ticket_price"], "open_hours": s["open_hours"]}
         for s in db_spots[:12]
     ]
+    # 3. 构造 System Prompt：强约束 JSON 输出 Schema，明确要求“不编造不存在的虚假地名”
     system = (
         "你是专业智慧旅游规划 Agent。请严格返回 JSON 对象（不要 Markdown 代码块），格式：\n"
         '{"summary":"一句话行程亮点(30-70字)","days":[{"day":1,"theme":"主题","stops":[{"time":"09:00","name":"景点名","stay":"2小时","tip":"游玩建议"}],"transport":"当日交通建议","food":"美食推荐"}],'
         '"tips":["避坑或实用建议1","建议2","建议3"]}\n'
         "如果候选景点列表非空，请优先编排其中的真实景点，不编造不存在的虚假地名。"
     )
+    # 4. 构造 User Prompt：将用户需求 + 本地真实景点 + 实时天气 + 跨城交通统一打包为 JSON 喂给大模型
     user_prompt = json.dumps(
         {
             "origin": origin,
@@ -148,6 +165,7 @@ async def generate_travel_advice(
         },
         ensure_ascii=False,
     )
+    # 5. 发起大模型推理，清洗可能残留的 ```json 围栏并校验 days 结构完整性
     reply = await _qwen_chat(system, user_prompt, max_tokens=1600)
     if reply:
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", reply, flags=re.S).strip()
@@ -170,7 +188,7 @@ async def generate_travel_advice(
         except Exception:
             pass
 
-    # 本地结构化降级方案（保证离线演示也 100% 出完整逐日方案）
+    # 6. 【容错降级兜底】若模型超时、未配置 Key 或 JSON 解析失败，无缝切回本地规则规划器，保证 100% 出方案
     _log_ai_call(user_id, "ADVICE", "local_planner", started, "fallback")
     per_day = max(1, min(3, (len(db_spots) + days - 1) // max(1, days))) if db_spots else 2
     plan_days = []

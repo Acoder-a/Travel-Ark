@@ -779,7 +779,16 @@ def list_advice(user: dict[str, Any] = Depends(get_current_user)):
 
 @app.post("/api/advice/generate")
 async def create_advice(req: AdviceGenerateRequest, user: dict[str, Any] = Depends(get_current_user)):
+    """
+    【Agent 工作流总编排入口】
+    整体采用「4步确定性工作流」：
+      1. 从本地 SQLite 132 景区库按热度检索真实候选景点（防止大模型编造虚假地名）；
+      2. 用 asyncio.gather 并发调用外部工具：百度地图 MCP 实时天气 + 跨城机票高铁与免费托运判定；
+      3. 将真实景点 + 实时天气 + 跨城方案打包交给 Qwen 大模型生成结构化逐日行程与五维预算；
+      4. 将完整方案持久化入库，并返回给前端渲染展示。
+    """
     dest = req.destination.strip()
+    # [步骤 1] 本地知识库检索（类似轻量 RAG）：查目的地排名前 12 的真实上架景点作为候选池
     with get_db() as db:
         rows = db.execute(
             "SELECT * FROM scenic_spot WHERE status=1 AND (city LIKE ? OR name LIKE ?) ORDER BY hot_score DESC LIMIT 12",
@@ -791,6 +800,7 @@ async def create_advice(req: AdviceGenerateRequest, user: dict[str, Any] = Depen
     first_lng = spots[0].get("lng") if spots else None
     import asyncio as _asyncio
 
+    # [步骤 2] 并发调用外部工具：同时拉取「目的地实时天气」与「出发地→目的地真实航班/高铁及托运行李政策」
     live_weather, intercity_info = await _asyncio.gather(
         fetch_city_mcp_weather(dest, lat=first_lat, lng=first_lng, user_id=user["id"]),
         fetch_intercity_transport(
@@ -801,6 +811,8 @@ async def create_advice(req: AdviceGenerateRequest, user: dict[str, Any] = Depen
             user_id=user["id"],
         ),
     )
+
+    # [步骤 3] 进入 AI 推理层：将真实事实上下文注入 Qwen 大模型生成逐日行程与五维预算（异常自动本地兜底）
     summary, plan, mode = await generate_travel_advice(
         origin=origin_city,
         destination=dest,
@@ -814,6 +826,8 @@ async def create_advice(req: AdviceGenerateRequest, user: dict[str, Any] = Depen
         intercity=intercity_info,
         user_id=user["id"],
     )
+
+    # [步骤 4] 持久化存储到 travel_advice 表（绑定当前 user_id，实现普通用户历史行程隔离）
     with get_db() as db:
         cur = db.execute(
             """
